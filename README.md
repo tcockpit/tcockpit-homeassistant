@@ -2,6 +2,16 @@
 
 Offizielle HACS-Integration für [TCockpit](https://tcockpit.de) — Sensoren und Steuerung für Tesla-Fahrzeuge, optional Energy Site und Wall Connector (nur Anzeige).
 
+## Version 0.5.0
+
+Braucht den TCockpit-Server mit HA-API **v5** (live seit 13.12.2026). Neue Sensoren je Fahrzeug, alle 5 Minuten aktualisiert, Werte genau wie in der App:
+
+- **Letzte Fahrt:** Ende (mit Start/Ziel/Ladestopps als Attribute), Strecke, Dauer, Energie, Verbrauch (Wh/km), Ø Geschwindigkeit, Max. Geschwindigkeit, Kosten, gespart durch Gratisladen, gratis geladene Energie
+- **Letzte Ladung:** Ende (mit Ladestand von/bis, Ort, Anbieter als Attribute), Energie, aktive Ladezeit, Ø Ladeleistung, Max. Ladeleistung, Kosten (Supercharger mit Tesla-Rechnung, sonst Fahrzeugpreis), Art (AC / Supercharger / anderer Schnelllader)
+- **Smart Laden** (nur wenn in der App verfügbar): an/aus, Status, Ziel-Ladestand, Abfahrt als Attribut
+- **Überhitzungsschutz Grenze** (°C, wie vom Auto gemeldet)
+- Alles nur lesend, weckt das Auto nie. Mit älterem Server bleiben die neuen Sensoren einfach weg.
+
 ## Version 0.4.2
 
 - Fix: `TPMS_WARN` fehlte in `binary_sensor.py` → NameError, **keine** Binary-Sensoren geladen (online/Status, Türen, Fenster, TPMS). Unique-IDs unverändert (`{vin}_online` usw.).
@@ -30,7 +40,7 @@ Offizielle HACS-Integration für [TCockpit](https://tcockpit.de) — Sensoren un
 ## Installation (HACS)
 
 1. HACS → ⋮ → Benutzerdefinierte Repositories → `https://github.com/tcockpit/tcockpit-homeassistant` (Typ: Integration)
-2. TCockpit installieren / auf **v0.4.2** aktualisieren → Home Assistant neu starten
+2. TCockpit installieren / auf **v0.5.0** aktualisieren → Home Assistant neu starten
 3. Einstellungen → Geräte & Dienste → Integration hinzufügen → TCockpit
 4. API-Schlüssel aus der App: **Mehr → Home Assistant**
 
@@ -60,6 +70,16 @@ MIT — siehe LICENSE.
 # TCockpit for Home Assistant
 
 Official HACS integration for [TCockpit](https://tcockpit.de) — sensors and controls for Tesla vehicles, optional Energy Site and Wall Connector (display only).
+
+## Version 0.5.0
+
+Needs the TCockpit server with HA API **v5** (live since 13 Dec 2026). New sensors per vehicle, refreshed every 5 minutes, values exactly as in the app:
+
+- **Last trip:** end (start/destination/charging stops as attributes), distance, duration, energy, consumption (Wh/km), Ø speed, max. speed, cost, saved through free charging, free charged energy
+- **Last charge:** end (SoC from/to, site, operator as attributes), energy, active charging time, Ø charging power, max. charging power, cost (Supercharger from the Tesla invoice, otherwise the vehicle price), type (AC / Supercharger / other DC)
+- **Smart charging** (only when available in the app): on/off, status, target SoC, departure as attribute
+- **Cabin overheat protection limit** (°C, as reported by the car)
+- Read-only, never wakes the car. With an older server the new sensors are simply not created.
 
 ## Version 0.4.0
 

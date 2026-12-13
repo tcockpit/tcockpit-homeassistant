@@ -79,6 +79,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ents += [DoorFlag(c, vin, k, f, d) for k, f, d in DOOR_KEYS]
         ents += [WindowFlag(c, vin, k, f, d) for k, f, d in WINDOW_KEYS]
         ents += [TpmsWarn(c, vin, k, kind, corner) for k, kind, corner in TPMS_WARN]
+        if getattr(c, "has_summary", False) and (c.summaries.get(vin) or {}).get("smartCharging"):
+            ents.append(SmartEnabled(c, vin))
     for site in (c.energy or {}).get("sites") or []:
         sid = str(site.get("id") or "")
         sname = site.get("name") or "Energy Site"
@@ -137,6 +139,19 @@ class TpmsWarn(TCockpitEntity, BinarySensorEntity):
     def is_on(self):
         bag = self.state_data.get("tpmsSoft" if self._kind == "soft" else "tpmsHard") or {}
         value = bag.get(self._corner)
+        return None if value is None else bool(value)
+
+
+class SmartEnabled(TCockpitEntity, BinarySensorEntity):
+    """v0.5.0: Smart Laden (Tibber) switched on for this car in the app (read-only)."""
+
+    def __init__(self, coordinator, vin) -> None:
+        super().__init__(coordinator, vin, "smart_charging_enabled")
+
+    @property
+    def is_on(self):
+        smart = self.summary_data.get("smartCharging") or {}
+        value = smart.get("enabled")
         return None if value is None else bool(value)
 
 

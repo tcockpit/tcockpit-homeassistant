@@ -32,6 +32,13 @@ class TCockpitEntity(CoordinatorEntity):
         return data.get(self.vin) or {}
 
     @property
+    def summary_data(self) -> dict:
+        """API v5 summary (last trip / last charge / Smart Laden); {} on older servers."""
+        if hasattr(self.coordinator, "vehicle_summary"):
+            return self.coordinator.vehicle_summary(self.vin)
+        return {}
+
+    @property
     def available(self) -> bool:
         return super().available and bool(self.state_data)
 

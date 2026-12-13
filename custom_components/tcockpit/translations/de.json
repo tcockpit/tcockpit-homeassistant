@@ -237,6 +237,84 @@
       },
       "seat_cooler_passenger": {
         "name": "Sitzkühlung Beifahrer"
+      },
+      "last_trip_end": {
+        "name": "Letzte Fahrt Ende"
+      },
+      "last_trip_distance": {
+        "name": "Letzte Fahrt Strecke"
+      },
+      "last_trip_duration": {
+        "name": "Letzte Fahrt Dauer"
+      },
+      "last_trip_energy": {
+        "name": "Letzte Fahrt Energie"
+      },
+      "last_trip_efficiency": {
+        "name": "Letzte Fahrt Verbrauch"
+      },
+      "last_trip_avg_speed": {
+        "name": "Letzte Fahrt Ø Geschwindigkeit"
+      },
+      "last_trip_max_speed": {
+        "name": "Letzte Fahrt Max. Geschwindigkeit"
+      },
+      "last_trip_cost": {
+        "name": "Letzte Fahrt Kosten"
+      },
+      "last_trip_saving": {
+        "name": "Letzte Fahrt gespart (Gratisladen)"
+      },
+      "last_trip_free_charged": {
+        "name": "Letzte Fahrt gratis geladen"
+      },
+      "last_charge_end": {
+        "name": "Letzte Ladung Ende"
+      },
+      "last_charge_energy": {
+        "name": "Letzte Ladung Energie"
+      },
+      "last_charge_duration": {
+        "name": "Letzte Ladung aktive Ladezeit"
+      },
+      "last_charge_avg_power": {
+        "name": "Letzte Ladung Ø Ladeleistung"
+      },
+      "last_charge_max_power": {
+        "name": "Letzte Ladung Max. Ladeleistung"
+      },
+      "last_charge_cost": {
+        "name": "Letzte Ladung Kosten"
+      },
+      "last_charge_type": {
+        "name": "Letzte Ladung Art",
+        "state": {
+          "ac": "AC",
+          "supercharger": "Supercharger",
+          "other": "Anderer Schnelllader"
+        }
+      },
+      "cop_temp_limit": {
+        "name": "Überhitzungsschutz Grenze"
+      },
+      "smart_charging_status": {
+        "name": "Smart Laden Status",
+        "state": {
+          "off": "Aus",
+          "noToken": "Tibber-Token fehlt",
+          "noHome": "Zuhause-Ort fehlt",
+          "notHome": "Nicht zuhause",
+          "unplugged": "Nicht eingesteckt",
+          "noData": "Akkustand unbekannt",
+          "noPrices": "Keine Tibber-Preise",
+          "done": "Ziel erreicht",
+          "noWindow": "Kein Preisfenster bis zur Abfahrt",
+          "window": "Ladefenster jetzt",
+          "planned": "Geplant"
+        }
+      },
+      "smart_charging_target": {
+        "name": "Smart Laden Ziel"
       }
     },
     "binary_sensor": {
@@ -377,6 +455,9 @@
       },
       "tpms_hard_rr": {
         "name": "Reifendruckwarnung hart HR"
+      },
+      "smart_charging_enabled": {
+        "name": "Smart Laden"
       }
     },
     "device_tracker": {

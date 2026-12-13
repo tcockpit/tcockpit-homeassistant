@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import (
-    PERCENTAGE, EntityCategory, UnitOfElectricCurrent, UnitOfElectricPotential, UnitOfEnergy,
+    CURRENCY_EURO, PERCENTAGE, EntityCategory, UnitOfElectricCurrent, UnitOfElectricPotential, UnitOfEnergy,
     UnitOfLength, UnitOfPower, UnitOfPressure, UnitOfSpeed, UnitOfTemperature, UnitOfTime,
 )
 
-from .const import DOMAIN, WALL_CONNECTOR_STATES
+from .const import CHARGE_KINDS, DOMAIN, SMART_STATES, WALL_CONNECTOR_STATES
 from .entity import TCockpitEntity, TCockpitEnergyEntity, TCockpitWallConnectorEntity
 
 
@@ -70,6 +71,47 @@ SENSORS = [
     Desc(key="seat_cooler_driver", field="seatCoolerDriver", state_class=SensorStateClass.MEASUREMENT),
     Desc(key="seat_cooler_passenger", field="seatCoolerPassenger", state_class=SensorStateClass.MEASUREMENT),
 ]
+
+@dataclass(frozen=True, kw_only=True)
+class SummaryDesc(SensorEntityDescription):
+    section: str = ""  # lastTrip / lastCharge / smartCharging / "" (top level)
+    field: str = ""
+    attrs: tuple = ()
+
+
+_EUR = dict(device_class=SensorDeviceClass.MONETARY, native_unit_of_measurement=CURRENCY_EURO, suggested_display_precision=2)
+_KWH = dict(device_class=SensorDeviceClass.ENERGY, native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR, suggested_display_precision=1)
+_DUR = dict(device_class=SensorDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.SECONDS, suggested_unit_of_measurement=UnitOfTime.MINUTES, suggested_display_precision=0)
+
+# v0.5.0 (server API v5, /summary): values exactly as the TCockpit server/app compute them.
+SUMMARY_SENSORS = [
+    SummaryDesc(key="last_trip_end", section="lastTrip", field="endedAt", device_class=SensorDeviceClass.TIMESTAMP,
+                attrs=("startedAt", "startAddress", "endAddress", "chargingStops", "costEstimated", "referenceCostEUR")),
+    SummaryDesc(key="last_trip_distance", section="lastTrip", field="distanceKm", device_class=SensorDeviceClass.DISTANCE, native_unit_of_measurement=UnitOfLength.KILOMETERS, suggested_display_precision=1),
+    SummaryDesc(key="last_trip_duration", section="lastTrip", field="durationSeconds", **_DUR),
+    SummaryDesc(key="last_trip_energy", section="lastTrip", field="energyKWh", **_KWH),
+    SummaryDesc(key="last_trip_efficiency", section="lastTrip", field="efficiencyWhPerKm", native_unit_of_measurement="Wh/km", suggested_display_precision=0),
+    SummaryDesc(key="last_trip_avg_speed", section="lastTrip", field="averageSpeedKmh", device_class=SensorDeviceClass.SPEED, native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR, suggested_display_precision=0),
+    SummaryDesc(key="last_trip_max_speed", section="lastTrip", field="maxSpeedKmh", device_class=SensorDeviceClass.SPEED, native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR, suggested_display_precision=0),
+    SummaryDesc(key="last_trip_cost", section="lastTrip", field="costEUR", attrs=("costEstimated", "referenceCostEUR"), **_EUR),
+    SummaryDesc(key="last_trip_saving", section="lastTrip", field="savingEUR", attrs=("referenceCostEUR", "freeChargedKWh"), **_EUR),
+    SummaryDesc(key="last_trip_free_charged", section="lastTrip", field="freeChargedKWh", **_KWH),
+    SummaryDesc(key="last_charge_end", section="lastCharge", field="endedAt", device_class=SensorDeviceClass.TIMESTAMP,
+                attrs=("startedAt", "kind", "startSoc", "endSoc", "addedRangeKm", "siteName", "operatorName", "stillPluggedIn")),
+    SummaryDesc(key="last_charge_energy", section="lastCharge", field="energyKWh", **_KWH),
+    SummaryDesc(key="last_charge_duration", section="lastCharge", field="durationSeconds", **_DUR),
+    SummaryDesc(key="last_charge_avg_power", section="lastCharge", field="averagePowerKW", device_class=SensorDeviceClass.POWER, native_unit_of_measurement=UnitOfPower.KILO_WATT, suggested_display_precision=1),
+    SummaryDesc(key="last_charge_max_power", section="lastCharge", field="maxPowerKW", device_class=SensorDeviceClass.POWER, native_unit_of_measurement=UnitOfPower.KILO_WATT, suggested_display_precision=1),
+    SummaryDesc(key="last_charge_cost", section="lastCharge", field="costEUR", attrs=("costEstimated", "siteName", "operatorName"), **_EUR),
+    SummaryDesc(key="last_charge_type", section="lastCharge", field="kind", device_class=SensorDeviceClass.ENUM, options=CHARGE_KINDS),
+    SummaryDesc(key="cop_temp_limit", section="", field="copTempLimitC", device_class=SensorDeviceClass.TEMPERATURE, native_unit_of_measurement=UnitOfTemperature.CELSIUS, entity_category=EntityCategory.DIAGNOSTIC),
+]
+SMART_SENSORS = [
+    SummaryDesc(key="smart_charging_status", section="smartCharging", field="status", device_class=SensorDeviceClass.ENUM, options=SMART_STATES,
+                attrs=("statusText", "departure", "updatedAt")),
+    SummaryDesc(key="smart_charging_target", section="smartCharging", field="targetSoc", native_unit_of_measurement=PERCENTAGE),
+]
+
 TIRES = [("tire_fl", "frontLeft"), ("tire_fr", "frontRight"), ("tire_rl", "rearLeft"), ("tire_rr", "rearRight")]
 
 ENERGY_SENSORS = [
@@ -92,6 +134,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for v in c.vehicles:
         ents += [TCockpitSensor(c, v["vin"], d) for d in SENSORS]
         ents += [TireSensor(c, v["vin"], k, f) for k, f in TIRES]
+        if getattr(c, "has_summary", False):
+            ents += [SummarySensor(c, v["vin"], d) for d in SUMMARY_SENSORS]
+            if (c.summaries.get(v["vin"]) or {}).get("smartCharging"):
+                ents += [SummarySensor(c, v["vin"], d) for d in SMART_SENSORS]
     energy = c.energy or {}
     for site in energy.get("sites") or []:
         sid = str(site.get("id") or "")
@@ -115,6 +161,46 @@ class TCockpitSensor(TCockpitEntity, SensorEntity):
     @property
     def native_value(self):
         return self.state_data.get(self.entity_description.field)
+
+
+class SummarySensor(TCockpitEntity, SensorEntity):
+    def __init__(self, coordinator, vin, desc: SummaryDesc) -> None:
+        super().__init__(coordinator, vin, desc.key)
+        self.entity_description = desc
+
+    @property
+    def _bag(self) -> dict:
+        d = self.entity_description
+        data = self.summary_data
+        bag = data.get(d.section) if d.section else data
+        return bag if isinstance(bag, dict) else {}
+
+    @property
+    def native_value(self):
+        d = self.entity_description
+        value = self._bag.get(d.field)
+        if value is None:
+            return None
+        if d.device_class == SensorDeviceClass.TIMESTAMP:
+            try:
+                return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            except ValueError:
+                return None
+        if d.device_class == SensorDeviceClass.ENUM and value not in (d.options or []):
+            return None
+        return value
+
+    @property
+    def extra_state_attributes(self):
+        attrs = self.entity_description.attrs
+        if not attrs:
+            return None
+        bag = self._bag
+        return {a: bag.get(a) for a in attrs if bag.get(a) is not None} or None
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self._bag)
 
 
 class TireSensor(TCockpitEntity, SensorEntity):

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import time
 import logging
 import voluptuous as vol
 
@@ -14,7 +15,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import TCockpitApi, TCockpitAuthError, TCockpitError
-from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, SCAN_INTERVAL_SECONDS
+from .const import CONF_API_KEY, CONF_URL, DEFAULT_URL, DOMAIN, SCAN_INTERVAL_SECONDS, SUMMARY_INTERVAL_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [
@@ -67,6 +68,25 @@ class TCockpitCoordinator(DataUpdateCoordinator[dict]):
         self.vehicles: list[dict] = []
         self.info: dict = {}
         self.energy: dict = {}
+        self.summaries: dict = {}
+        self._summary_at: float = 0.0
+
+    @property
+    def has_summary(self) -> bool:
+        return int(self.info.get("version") or 0) >= 5 or bool(self.info.get("summary"))
+
+    async def _refresh_summaries(self) -> None:
+        """Every 5 min: last trip / last charge / Smart Laden. Errors keep the last values."""
+        if not self.has_summary or time.monotonic() - self._summary_at < SUMMARY_INTERVAL_SECONDS:
+            return
+        self._summary_at = time.monotonic()
+        for v in self.vehicles:
+            try:
+                self.summaries[v["vin"]] = await self.api.summary(v["vin"])
+            except TCockpitAuthError:
+                raise
+            except TCockpitError as err:
+                _LOGGER.debug("summary fetch: %s", err)
 
     async def _async_update_data(self) -> dict:
         try:
@@ -77,7 +97,8 @@ class TCockpitCoordinator(DataUpdateCoordinator[dict]):
             except TCockpitError as err:
                 _LOGGER.debug("energy fetch: %s", err)
                 self.energy = {"hasScope": False, "sites": [], "error": str(err)}
-            return {"vehicles": vehicles, "energy": self.energy}
+            await self._refresh_summaries()
+            return {"vehicles": vehicles, "energy": self.energy, "summaries": dict(self.summaries)}
         except TCockpitAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except TCockpitError as err:
@@ -89,6 +110,10 @@ class TCockpitCoordinator(DataUpdateCoordinator[dict]):
     def vehicle_state(self, vin: str) -> dict:
         data = self.data or {}
         return (data.get("vehicles") or {}).get(vin) or {}
+
+    def vehicle_summary(self, vin: str) -> dict:
+        data = self.data or {}
+        return (data.get("summaries") or {}).get(vin) or self.summaries.get(vin) or {}
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

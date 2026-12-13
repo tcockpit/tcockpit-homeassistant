@@ -54,3 +54,7 @@ class TCockpitApi:
 
     async def energy(self) -> dict:
         return await self._request("GET", "/api/ha/v1/energy")
+
+    async def summary(self, vin: str) -> dict:
+        # API v5: last trip, last charge, Smart Laden, overheat limit (read-only, never wakes)
+        return await self._request("GET", f"/api/ha/v1/vehicles/{vin}/summary")

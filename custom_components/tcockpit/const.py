@@ -4,6 +4,7 @@ DEFAULT_URL = "https://tcockpit.de"
 CONF_API_KEY = "api_key"
 CONF_URL = "url"
 SCAN_INTERVAL_SECONDS = 60  # reading never wakes the car
+SUMMARY_INTERVAL_SECONDS = 300  # last trip / last charge / Smart Laden (API v5)
 MANUFACTURER = "Tesla (via TCockpit)"
 
 # Fleet API wall_connector_state — same IntEnum as HA core tessie.const.TessieWallConnectorStates
@@ -21,3 +22,8 @@ WALL_CONNECTOR_STATES = {
     10: "charging_reduced",
 }
 
+
+# Charge kinds as delivered by the TCockpit server
+CHARGE_KINDS = ["ac", "supercharger", "other"]
+# Smart Laden worker states (server smart105)
+SMART_STATES = ["off", "noToken", "noHome", "notHome", "unplugged", "noData", "noPrices", "done", "noWindow", "window", "planned"]

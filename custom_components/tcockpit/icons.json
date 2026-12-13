@@ -9,6 +9,47 @@
       },
       "vin": {
         "default": "mdi:car-electric"
+      },
+      "last_trip_end": {
+        "default": "mdi:map-marker-path"
+      },
+      "last_trip_distance": {
+        "default": "mdi:map-marker-distance"
+      },
+      "last_trip_efficiency": {
+        "default": "mdi:leaf"
+      },
+      "last_trip_cost": {
+        "default": "mdi:cash"
+      },
+      "last_trip_saving": {
+        "default": "mdi:piggy-bank"
+      },
+      "last_trip_free_charged": {
+        "default": "mdi:gift"
+      },
+      "last_charge_end": {
+        "default": "mdi:ev-station"
+      },
+      "last_charge_type": {
+        "default": "mdi:ev-plug-type2"
+      },
+      "last_charge_cost": {
+        "default": "mdi:cash"
+      },
+      "smart_charging_status": {
+        "default": "mdi:clock-time-four"
+      },
+      "smart_charging_target": {
+        "default": "mdi:battery-charging-80"
+      },
+      "cop_temp_limit": {
+        "default": "mdi:thermometer-alert"
+      }
+    },
+    "binary_sensor": {
+      "smart_charging_enabled": {
+        "default": "mdi:lightning-bolt-circle"
       }
     }
   }
