@@ -17,6 +17,8 @@ ITEMS = [
     ("cabin_overheat_protection", "cabinOverheatProtection", "cabin_overheat_protection_on", "cabin_overheat_protection_off"),
     ("low_power_mode", "lowPowerMode", "low_power_mode_on", "low_power_mode_off"),
     ("auto_steering_wheel_heat", "autoSteeringWheelHeat", "auto_steering_wheel_heat_on", "auto_steering_wheel_heat_off"),
+    # v0.5.0 (server b239-ha)
+    ("guest_mode_switch", "guestMode", "guest_mode_on", "guest_mode_off"),
 ]
 
 

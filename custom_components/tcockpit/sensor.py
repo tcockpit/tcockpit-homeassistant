@@ -90,7 +90,6 @@ SUMMARY_SENSORS = [
     SummaryDesc(key="last_trip_distance", section="lastTrip", field="distanceKm", device_class=SensorDeviceClass.DISTANCE, native_unit_of_measurement=UnitOfLength.KILOMETERS, suggested_display_precision=1),
     SummaryDesc(key="last_trip_duration", section="lastTrip", field="durationSeconds", **_DUR),
     SummaryDesc(key="last_trip_energy", section="lastTrip", field="energyKWh", **_KWH),
-    SummaryDesc(key="last_trip_efficiency", section="lastTrip", field="efficiencyWhPerKm", native_unit_of_measurement="Wh/km", suggested_display_precision=0),
     SummaryDesc(key="last_trip_avg_speed", section="lastTrip", field="averageSpeedKmh", device_class=SensorDeviceClass.SPEED, native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR, suggested_display_precision=0),
     SummaryDesc(key="last_trip_max_speed", section="lastTrip", field="maxSpeedKmh", device_class=SensorDeviceClass.SPEED, native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR, suggested_display_precision=0),
     SummaryDesc(key="last_trip_cost", section="lastTrip", field="costEUR", attrs=("costEstimated", "referenceCostEUR"), **_EUR),
@@ -104,6 +103,15 @@ SUMMARY_SENSORS = [
     SummaryDesc(key="last_charge_max_power", section="lastCharge", field="maxPowerKW", device_class=SensorDeviceClass.POWER, native_unit_of_measurement=UnitOfPower.KILO_WATT, suggested_display_precision=1),
     SummaryDesc(key="last_charge_cost", section="lastCharge", field="costEUR", attrs=("costEstimated", "siteName", "operatorName"), **_EUR),
     SummaryDesc(key="last_charge_type", section="lastCharge", field="kind", device_class=SensorDeviceClass.ENUM, options=CHARGE_KINDS),
+    # b239 efficiency score (0-100 %, 100 = as efficient as possible under the same conditions)
+    SummaryDesc(key="efficiency_last_trip", section="efficiency", field="tripScore", native_unit_of_measurement=PERCENTAGE,
+                attrs=("tripStartedAt", "tripWhPerKm", "tripEfficientWhPerKm")),
+    SummaryDesc(key="efficiency_last_journey", section="efficiency", field="journeyScore", native_unit_of_measurement=PERCENTAGE,
+                attrs=("journeyStartedAt", "journeyWhPerKm")),
+    SummaryDesc(key="consumption_last_trip", section="efficiency", field="tripWhPerKm", native_unit_of_measurement="Wh/km", suggested_display_precision=0,
+                attrs=("tripStartedAt", "tripEfficientWhPerKm")),
+]
+COP_SENSOR = [
     SummaryDesc(key="cop_temp_limit", section="", field="copTempLimitC", device_class=SensorDeviceClass.TEMPERATURE, native_unit_of_measurement=UnitOfTemperature.CELSIUS, entity_category=EntityCategory.DIAGNOSTIC),
 ]
 SMART_SENSORS = [
@@ -136,6 +144,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ents += [TireSensor(c, v["vin"], k, f) for k, f in TIRES]
         if getattr(c, "has_summary", False):
             ents += [SummarySensor(c, v["vin"], d) for d in SUMMARY_SENSORS]
+            if not c.can("set_cop_temp"):  # with control the select shows the limit
+                ents += [SummarySensor(c, v["vin"], d) for d in COP_SENSOR]
             if (c.summaries.get(v["vin"]) or {}).get("smartCharging"):
                 ents += [SummarySensor(c, v["vin"], d) for d in SMART_SENSORS]
     energy = c.energy or {}

@@ -250,9 +250,6 @@
       "last_trip_energy": {
         "name": "Last trip energy"
       },
-      "last_trip_efficiency": {
-        "name": "Last trip consumption"
-      },
       "last_trip_avg_speed": {
         "name": "Last trip Ø speed"
       },
@@ -315,6 +312,15 @@
       },
       "smart_charging_target": {
         "name": "Smart charging target"
+      },
+      "efficiency_last_trip": {
+        "name": "Efficiency last trip"
+      },
+      "efficiency_last_journey": {
+        "name": "Efficiency last journey"
+      },
+      "consumption_last_trip": {
+        "name": "Consumption last trip"
       }
     },
     "binary_sensor": {
@@ -501,6 +507,9 @@
       },
       "auto_seat_climate_right": {
         "name": "Auto seat climate right"
+      },
+      "guest_mode_switch": {
+        "name": "Guest mode"
       }
     },
     "lock": {
@@ -604,6 +613,14 @@
       },
       "seat_cooler_passenger": {
         "name": "Seat cooler passenger"
+      },
+      "cop_temp_limit_select": {
+        "name": "Cabin overheat protection limit",
+        "state": {
+          "30": "30 °C",
+          "35": "35 °C",
+          "40": "40 °C"
+        }
       }
     },
     "cover": {

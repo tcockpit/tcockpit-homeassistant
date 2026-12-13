@@ -16,6 +16,7 @@ SEATS = [
     ("seat_heater_rear_center", "rearCenterSeatHeat", 3),
     ("seat_heater_rear_right", "rearRightSeatHeat", 4),
 ]
+COP_OPTIONS = ["30", "35", "40"]  # cabin overheat protection limit in °C (server set_cop_temp)
 COOL_OPTIONS = ["0", "1", "2", "3"]
 COOLERS = [
     ("seat_cooler_driver", "seatCoolerDriver", 0),
@@ -31,6 +32,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ents.append(ClimateKeeper(c, v["vin"]))
         if c.can("seat_heater"):
             ents += [SeatHeater(c, v["vin"], key, field, seat) for key, field, seat in SEATS]
+        if c.can("set_cop_temp"):
+            ents.append(CopTempLimit(c, v["vin"]))
         if c.can("seat_cooler"):
             ents += [SeatCooler(c, v["vin"], key, field, seat) for key, field, seat in COOLERS]
     async_add_entities(ents)
@@ -93,4 +96,27 @@ class SeatCooler(TCockpitEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self.coordinator.api.command(self.vin, "seat_cooler", seat=self._seat, level=int(option))
+        await self.coordinator.async_request_refresh()
+
+
+class CopTempLimit(TCockpitEntity, SelectEntity):
+    """v0.5.0: Überhitzungsschutz-Grenze 30/35/40 °C. Value as reported by the car; command only on user action."""
+
+    _attr_options = COP_OPTIONS
+
+    def __init__(self, coordinator, vin) -> None:
+        super().__init__(coordinator, vin, "cop_temp_limit_select")
+
+    @property
+    def current_option(self):
+        value = self.state_data.get("copTempLimitC")
+        if value is None:
+            value = self.summary_data.get("copTempLimitC")
+        if value is None:
+            return None
+        option = str(int(value))
+        return option if option in COP_OPTIONS else None
+
+    async def async_select_option(self, option: str) -> None:
+        await self.coordinator.api.command(self.vin, "set_cop_temp", celsius=int(option))
         await self.coordinator.async_request_refresh()

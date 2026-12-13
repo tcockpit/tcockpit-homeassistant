@@ -16,9 +16,6 @@
       "last_trip_distance": {
         "default": "mdi:map-marker-distance"
       },
-      "last_trip_efficiency": {
-        "default": "mdi:leaf"
-      },
       "last_trip_cost": {
         "default": "mdi:cash"
       },
@@ -45,11 +42,30 @@
       },
       "cop_temp_limit": {
         "default": "mdi:thermometer-alert"
+      },
+      "efficiency_last_trip": {
+        "default": "mdi:leaf"
+      },
+      "efficiency_last_journey": {
+        "default": "mdi:leaf"
+      },
+      "consumption_last_trip": {
+        "default": "mdi:lightning-bolt"
       }
     },
     "binary_sensor": {
       "smart_charging_enabled": {
         "default": "mdi:lightning-bolt-circle"
+      }
+    },
+    "switch": {
+      "guest_mode_switch": {
+        "default": "mdi:account-key"
+      }
+    },
+    "select": {
+      "cop_temp_limit_select": {
+        "default": "mdi:thermometer-alert"
       }
     }
   }
